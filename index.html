@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which long-lead orders will arrive late? – Long-Lead Equipment Risk Radar (free tool)</title>
+<meta name="description" content="Which long-lead equipment orders will arrive after the schedule needs them, and what could that add to our forecast cost? Free browser tool for project controllers – upload your PO list and schedule dates (Excel), your file is read in your browser only.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sara-mostafshar.github.io/long-lead-equipment-risk-radar/">
+<meta property="og:title" content="Long-Lead Equipment Risk Radar – free tool for project controllers">
+<meta property="og:description" content="Data centres are booming – but transformers and generators take up to three years to arrive. See in seconds which equipment will arrive late, what it could cost and what to order next. Free, in your browser.">
+<meta property="og:image" content="https://sara-mostafshar.github.io/long-lead-equipment-risk-radar/og-image.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#14213d; --ink2:#46536e; --muted:#7a859b; --line:#e3e7ef; --bg:#f5f7fb; --card:#fff;
+  --navy:#1f3864; --accent:#2f6fde; --pass:#1e8a5a; --passbg:#e6f4ec; --fail:#c8372d; --failbg:#fbe9e7;
+  --amber:#b86e00; --amberbg:#fdf1dc;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:22px}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{margin:4px 0 4px;font-size:30px;line-height:1.15;letter-spacing:-.01em}
+.sub{color:var(--ink2);margin:0;max-width:660px}
+.qbox{margin-top:14px;max-width:760px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--ink2)}
+.qbox p{margin:0 0 6px}.qbox p:last-child{margin:0}.qbox b{color:var(--ink)}.qbox a{color:var(--accent)}
+.by{font-size:13px;color:var(--muted);text-align:right}
+.by b{color:var(--ink);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.input{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+@media(max-width:760px){.input{grid-template-columns:1fr}}
+.drop{border:2px dashed #c7d0e0;border-radius:12px;padding:26px 18px;text-align:center;cursor:pointer;transition:.15s;background:#fafbfe}
+.drop:hover,.drop.over{border-color:var(--accent);background:#f0f5ff}
+.drop strong{display:block;font-size:16px;margin-bottom:4px}
+.drop span{color:var(--muted);font-size:13px}
+.side{display:flex;flex-direction:column;gap:10px;justify-content:center}
+button,.btnlink{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;font-weight:500;text-align:center;text-decoration:none}
+button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.primary:hover{background:#17305a}
+button:hover,.btnlink:hover{border-color:#b9c3d6}
+label.dd{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--ink2);border:1px solid var(--line);border-radius:9px;padding:6px 6px 6px 12px}
+label.dd input{font:inherit;border:0;background:#f3f5f9;border-radius:6px;padding:5px 8px;color:var(--ink);width:110px}
+.msg{font-size:13px;margin-top:10px;color:var(--ink2)}
+.msg.err{color:var(--fail)}
+.msg ul{margin:6px 0 0;padding-left:18px}
+details.fmt{margin-top:14px;font-size:13px;color:var(--ink2)}
+details summary{cursor:pointer;color:var(--accent);font-weight:500}
+details code{background:#f1f3f8;padding:1px 5px;border-radius:4px;font-size:12px}
+.settings{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+#results{display:none;margin-top:22px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.kpi .v{font-size:20px;font-weight:600;margin-top:4px}
+.kpi .s{font-size:12.5px;color:var(--ink2)}
+.kpi .v.red{color:var(--fail)}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pill.Late{background:var(--failbg);color:var(--fail)}
+.pill.AtRisk{background:var(--amberbg);color:var(--amber)}
+.pill.OK{background:var(--passbg);color:var(--pass)}
+.summary p{margin:0}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+td.r,th.r{text-align:right}
+.neg{color:var(--fail)}
+.flag{font-size:13px;color:var(--amber);cursor:help}
+.kv td{padding:7px 4px}
+.kv td:first-child{color:var(--ink2)}
+select,input[type=number]{font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:#fff;color:var(--ink)}
+input[type=range]{vertical-align:middle}
+.slip{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:14px}
+svg text{font-family:"IBM Plex Sans",sans-serif}
+.cd{font-size:12.5px;color:var(--muted);font-weight:400}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink2);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.how p,.how li{font-size:13.5px;color:var(--ink2)}
+.how ul{padding-left:18px}
+footer{margin-top:26px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.yt-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.yt-links a{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-decoration:none;border-radius:999px;padding:8px 16px}
+.yt-links a.yt-sub{background:#ff0000;color:#fff}
+.yt-links a.yt-sub:hover{background:#d90000}
+.yt-links a.pf{background:#fff;color:#14213d;border:1px solid #d5dae3}
+.yt-links a.pf:hover{background:#f2f4f8}
+@media print{
+  body{background:#fff;font-size:12.5px}
+  .noprint,.yt-links,#inputCard,footer .noprint,details.how{display:none!important}
+  .card,.kpi{break-inside:avoid;border-color:#ccc}
+  .wrap{padding:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker">AI tools for project controllers and project managers</div>
+      <h1>Long-Lead Equipment Risk Radar</h1>
+      <p class="sub">Data centres are booming – but transformers, switchgear and generators now take up to three years to arrive, and one order placed a few weeks too late can delay a whole project. This free tool shows in seconds which equipment will arrive late, what the delay could cost, and what to order next.</p>
+      <div class="qbox">
+        <p><b>The problem</b> Purchase order (PO) dates live in the ERP system (enterprise resource planning, for example SAP). Required-on-site dates live in the schedule (for example Primavera P6). Nobody puts them side by side, so a late order is found only when it has already moved the finish date.</p>
+        <p><b>How this tool solves it</b> For every item it calculates the delivery date (PO date + lead time + shipping), compares it with the required-on-site date, and flags each item as late, at risk or OK. It shows the last day you can still order, estimates the cost of the worst delay, and writes a plain-English summary for management.</p>
+        <p><b>Who it is for</b> Project managers, project controllers and cost engineers, planners and schedulers, procurement and expediting teams, logistics and transport coordinators (heavy transport, shipping and site delivery slots), construction and site managers, PMO (project management office) leads, EPC (engineering, procurement and construction) contractors, and owner's representatives such as data-centre developers – anyone who has to get long-lead equipment to site on time.</p>
+        <p><b>Why now</b> In Finland alone 145 data centre projects have been announced (Yle, 2026). In Wood Mackenzie's Q2 2025 survey, large power transformers took about 128 weeks to deliver on average and switchgear about 44 weeks (reported by POWER magazine, Jan 2026). They all compete for the same factory slots.</p>
+      </div>
+      <div class="yt-links">
+        <a class="yt-sub" href="https://www.youtube.com/@saramostafshar7216?sub_confirmation=1" target="_blank" rel="noopener">&#9654; Subscribe to my YouTube channel</a>
+        <a class="pf" href="https://sara-mostafshar.github.io" target="_blank" rel="noopener">More free tools</a>
+      </div>
+    </div>
+    <div class="by">Built by <b>Sara Mostafshar</b><br>Your file is read in your browser only</div>
+  </header>
+
+  <section class="card" id="inputCard">
+    <div class="input">
+      <div>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload Excel file">
+          <strong>Drop your equipment list (.xlsx) here</strong>
+          <span>or click to choose a file · sheets: Settings + Equipment</span>
+        </div>
+        <input type="file" id="file" accept=".xlsx,.xls,.xlsm" hidden>
+        <div class="msg" id="msg" role="status"></div>
+      </div>
+      <div class="side">
+        <button class="primary" id="sampleBtn">Try the sample project</button>
+        <a id="dlLink" class="btnlink" href="Long_Lead_Equipment_Sample_Data.xlsx" download>Download sample Excel (template)</a>
+      </div>
+    </div>
+    <details class="fmt">
+      <summary>What should my Excel file look like?</summary>
+      <p><b>Sheet "Settings"</b> (label in column A, value in column B): <code>Data Date</code>, <code>Warning Threshold (weeks)</code>, <code>Delay Cost per Day</code>.</p>
+      <p><b>Sheet "Equipment"</b> (one row per item): <code>Item</code>, <code>Tag / WBS</code>, <code>Vendor</code>, <code>PO Status</code> (Ordered / Not ordered), <code>PO Date</code> (actual date if ordered, planned date if not), <code>Lead Time (weeks)</code>, <code>Shipping (weeks)</code>, <code>Required On Site</code>, <code>Critical</code> (Yes/No), <code>Value</code>.</p>
+      <p>Take vendor, PO status and PO date from your purchase order (PO) list in SAP or another ERP system – in SAP, for example, the report ME2N (purchase orders by vendor). Take required-on-site dates and critical-path flags from your schedule, for example Primavera P6.</p>
+    </details>
+    <div class="settings">
+      <label class="dd">Data date <input type="date" id="dataDate"></label>
+      <label class="dd">Warning threshold (weeks) <input type="number" id="thresholdWk" min="1" value="4" style="width:60px"></label>
+      <label class="dd">Delay cost per day (€) <input type="number" id="delayPerDay" min="0" step="any" value="25000" style="width:100px"></label>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="kpis">
+      <div class="kpi"><div class="l">Forecast late</div><div class="v" id="kLate"></div><div class="s">items past their required-on-site date</div></div>
+      <div class="kpi"><div class="l">At risk</div><div class="v" id="kRisk"></div><div class="s">buffer under the warning threshold</div></div>
+      <div class="kpi"><div class="l">Estimated delay cost</div><div class="v mono" id="kCost"></div><div class="s">if the worst critical item becomes project delay</div></div>
+      <div class="kpi"><div class="l">Next order deadline</div><div class="v" id="kNext"></div><div class="s" id="kNextS"></div></div>
+    </div>
+
+    <div class="card">
+      <h2>Timeline <span class="cd">PO date → calculated delivery, sorted worst first</span></h2>
+      <div id="chart" class="tablewrap" tabindex="0" aria-label="Delivery timeline"></div>
+      <div class="legend">
+        <span><i style="background:var(--fail)"></i>Late</span>
+        <span><i style="background:var(--amber)"></i>At risk</span>
+        <span><i style="background:var(--pass)"></i>OK</span>
+        <span>◆ required-on-site date</span>
+        <span>┊ data date</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Equipment <span class="cd">PO = purchase order · WBS = work breakdown structure · MV / LV = medium / low voltage · UPS = uninterruptible power supply</span></h2>
+      <div class="tablewrap"><table>
+        <thead><tr>
+          <th>Item</th><th>Tag/WBS</th><th>Vendor</th><th>PO status</th><th>PO date</th><th class="r">Lead (wk)</th><th class="r">Ship (wk)</th>
+          <th>Required on site</th><th>Critical</th><th class="r">Contract value (€)</th><th>Calculated delivery date</th><th>Order-by date</th><th class="r">Delivery buffer</th><th class="r">Days left to order</th><th>Status</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <h2>What if this vendor slips?</h2>
+      <div class="slip">
+        <label>Item <select id="slipItem"></select></label>
+        <label>Slip <input type="range" id="slipWeeks" min="0" max="12" step="1" value="0"> <span id="slipWeeksV" class="mono">0</span> weeks</label>
+      </div>
+      <table class="kv" id="slipTable"></table>
+    </div>
+
+    <div class="card summary">
+      <h2>Management summary</h2>
+      <div id="sumBody"></div>
+    </div>
+
+    <div class="card" id="warnCard" style="display:none">
+      <h2>Notes on your data <span class="cd">please check these rows in your file</span></h2>
+      <ul class="msg" id="warnList" style="margin:0;padding-left:18px"></ul>
+    </div>
+
+    <details class="card how">
+      <summary>How is it calculated?</summary>
+      <ul>
+        <li><b>Calculated delivery date</b> = PO date + (lead time + shipping) weeks.</li>
+        <li><b>Order-by date</b> = required-on-site date − (lead time + shipping) weeks. The latest date a PO can still be placed on time.</li>
+        <li><b>Delivery buffer</b> (days) = required-on-site date − calculated delivery date. Negative means forecast late.</li>
+        <li><b>Status</b>: Late = buffer below 0; At risk = buffer below the warning threshold (default 4 weeks = 28 days); OK = buffer at or above the threshold.</li>
+        <li><b>Estimated delay cost</b> = the single largest shortfall (days late) among Critical = Yes items × delay cost per day. Only one item ever drives this number – delay costs of several late items are not added together. €0 if no critical item is late.</li>
+        <li><b>Days left to order</b> = order-by date − data date, shown only for items that are Not ordered yet.</li>
+        <li>Calendar days throughout – no working-day or holiday calendar.</li>
+      </ul>
+    </details>
+    <details class="card how" open>
+      <summary>Abbreviations and terms</summary>
+      <table class="kv"><tr><td><b>PO</b></td><td>Purchase order – the order placed with a vendor.</td></tr><tr><td><b>ERP</b></td><td>Enterprise resource planning – the company system for purchasing and cost, for example SAP.</td></tr><tr><td><b>SAP</b></td><td>A widely used ERP system. ME2N is an SAP report that lists purchase orders by vendor.</td></tr><tr><td><b>Primavera P6</b></td><td>Scheduling software from Oracle, used for the project schedule and the critical path.</td></tr><tr><td><b>WBS</b></td><td>Work breakdown structure – the code that links an item to the project scope and budget.</td></tr><tr><td><b>EAC</b></td><td>Estimate at completion – the forecast final cost of the project.</td></tr><tr><td><b>MV / LV</b></td><td>Medium voltage / low voltage – the site-level and building-level electrical distribution.</td></tr><tr><td><b>UPS</b></td><td>Uninterruptible power supply – batteries that keep power on until the generators start.</td></tr><tr><td><b>PMO</b></td><td>Project management office – the team that sets project standards and reports across projects.</td></tr><tr><td><b>EPC</b></td><td>Engineering, procurement and construction – a contractor that designs, buys and builds the project.</td></tr><tr><td><b>MW</b></td><td>Megawatt – the power capacity of the data centre.</td></tr><tr><td><b>Lead time</b></td><td>Weeks from placing the order until the vendor ships the equipment.</td></tr><tr><td><b>Required-on-site date</b></td><td>The date the schedule needs the equipment on site to keep the plan.</td></tr><tr><td><b>Critical path</b></td><td>The chain of activities that sets the finish date. A late critical item delays the whole project.</td></tr><tr><td><b>Delivery buffer</b></td><td>Days between the calculated delivery date and the required-on-site date. Negative = late.</td></tr><tr><td><b>Order-by date</b></td><td>The last day an order can be placed and still arrive on time.</td></tr><tr><td><b>Data date</b></td><td>The date of your report. Days left to order are counted from it.</td></tr></table>
+    </details>
+  </section>
+
+  <footer>
+    <span>Sample data is fictional. Files are read only in your browser. Every result must be reviewed by a person before use.</span>
+    <span>Long-Lead Equipment Risk Radar · Sara Mostafshar · <a href="https://github.com/sara-mostafshar/long-lead-equipment-risk-radar#whats-new" target="_blank" rel="noopener" style="color:inherit">Version 1.0 – last updated 13 Dec 2026 (first release)</a></span>
+  </footer>
+</div>
+
+<script>
+// ===== Long-Lead Equipment Risk Radar core (no browser code – tested in Node) =====
+const LLR = (function () {
+  const DAY = 86400000;
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const norm = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+  function utc(y, m, d) { const t = Date.UTC(y, m - 1, d); const x = new Date(t); return (x.getUTCFullYear() === y && x.getUTCMonth() === m - 1 && x.getUTCDate() === d) ? t : NaN; }
+  function parseDate(v) {
+    if (v == null || v === "") return null;
+    if (v instanceof Date) return isNaN(v) ? NaN : utc(v.getFullYear(), v.getMonth() + 1, v.getDate());
+    if (typeof v === "number") return (v < 1 || v > 2958465) ? NaN : Math.round(v - 25569) * DAY;
+    const s = String(v).trim();
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) return utc(+m[1], +m[2], +m[3]);
+    m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return utc(y, +m[2], +m[1]); }
+    return NaN;
+  }
+  function fmtDate(t) { if (t == null || isNaN(t)) return "–"; const d = new Date(t); return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+  function parseNum(v) {
+    if (v == null || v === "") return null;
+    if (typeof v === "number") return isFinite(v) ? v : NaN;
+    const s = String(v).replace(/[\s ]/g, "").replace(/[€$£]/g, "").replace(/^\((.*)\)$/, "-$1").replace(/,/g, "");
+    if (s === "") return null;
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+  function parsePoStatus(v) {
+    const s = norm(v);
+    if (s === "not ordered") return "Not ordered";
+    if (s === "ordered") return "Ordered";
+    return undefined;
+  }
+  function parseYesNo(v) {
+    const s = norm(v);
+    if (s === "yes" || s === "y" || s === "true" || s === "1") return true;
+    if (s === "no" || s === "n" || s === "false" || s === "0" || s === "") return false;
+    return undefined;
+  }
+  function euro(n) { return "€" + Math.round(n).toLocaleString("en-GB"); }
+
+  function parseRow(r, settings, errors, warnings) {
+    const at = `Equipment row ${r.row}${r.item ? ` (${r.item})` : ""}`;
+    const item = r.item == null || r.item === "" ? `Row ${r.row}` : String(r.item).trim();
+    const poStatus = parsePoStatus(r.poStatus);
+    if (poStatus === undefined) { errors.push(`${at}: PO status "${r.poStatus}" is not recognised. Use Ordered or Not ordered.`); return null; }
+    const poDate = parseDate(r.poDate);
+    if (poDate == null || isNaN(poDate)) { errors.push(`${at}: PO date ${poDate == null ? "is empty" : `"${r.poDate}" could not be read`}.`); return null; }
+    const ros = parseDate(r.ros);
+    if (ros == null || isNaN(ros)) { errors.push(`${at}: Required-on-site date ${ros == null ? "is empty" : `"${r.ros}" could not be read`}.`); return null; }
+    let leadWk = parseNum(r.leadWk), shipWk = parseNum(r.shipWk);
+    if (leadWk == null || isNaN(leadWk) || leadWk < 0) { errors.push(`${at}: Enter a non-negative quoted lead time.`); return null; }
+    if (shipWk == null || isNaN(shipWk) || shipWk < 0) { errors.push(`${at}: Enter a non-negative shipping and site acceptance time.`); return null; }
+    let critical = parseYesNo(r.critical);
+    if (critical === undefined) { warnings.push(`${at}: Critical path "${r.critical}" not recognised – counted as No.`); critical = false; }
+    let value = parseNum(r.value);
+    if (value == null || isNaN(value)) { warnings.push(`${at}: Value missing or not a number – counted as 0.`); value = 0; }
+
+    const totalDays = (leadWk + shipWk) * 7;
+    const expectedDelivery = poDate + totalDays * DAY;
+    const orderBy = ros - totalDays * DAY;
+    const buffer = (ros - expectedDelivery) / DAY;
+    const ordered = poStatus === "Ordered";
+    const daysLeftToOrder = ordered ? null : (orderBy - settings.dataDate) / DAY;
+    const thresholdDays = settings.thresholdWeeks * 7;
+    const status = buffer < 0 ? "Late" : (buffer < thresholdDays ? "At risk" : "OK");
+    const flags = [];
+    if (!ordered && poDate < settings.dataDate) flags.push("Planned PO date has passed.");
+    if (ordered && poDate > settings.dataDate) flags.push("PO date is after the data date. Check the status.");
+    if (!ordered && daysLeftToOrder != null && daysLeftToOrder < 0) flags.push("Order-by date has passed.");
+
+    return { row: r.row, item, tag: r.tag == null ? "" : String(r.tag), vendor: r.vendor == null ? "" : String(r.vendor), poStatus, ordered, poDate, leadWk, shipWk, ros, critical, value,
+      expectedDelivery, orderBy, buffer, daysLeftToOrder, status, flags };
+  }
+
+  function analyse(rowsRaw, settingsIn) {
+    const errors = [], warnings = [];
+    const settings = { dataDate: settingsIn.dataDate, thresholdWeeks: settingsIn.thresholdWeeks > 0 ? settingsIn.thresholdWeeks : 4, delayPerDay: settingsIn.delayPerDay >= 0 ? settingsIn.delayPerDay : 0 };
+    if (settings.dataDate == null || isNaN(settings.dataDate)) { errors.push("Data date is missing or could not be read."); return { ok: false, errors, warnings }; }
+    const items = [];
+    (rowsRaw || []).forEach(r => { const it = parseRow(r, settings, errors, warnings); if (it) items.push(it); });
+    if (!items.length) { if (!errors.length) errors.push("No equipment rows found."); return { ok: false, errors, warnings }; }
+    const sorted = items.slice().sort((a, b) => a.buffer - b.buffer);
+    const late = items.filter(i => i.status === "Late");
+    const atRisk = items.filter(i => i.status === "At risk");
+    let worst = null;
+    items.filter(i => i.critical).forEach(i => { const shortfall = Math.max(0, -i.buffer); if (!worst || shortfall > worst.shortfall) worst = { item: i.item, shortfall, i }; });
+    const delayCost = worst ? worst.shortfall * settings.delayPerDay : 0;
+    let nextOrder = null;
+    items.filter(i => !i.ordered).forEach(i => { if (!nextOrder || i.daysLeftToOrder < nextOrder.daysLeftToOrder) nextOrder = i; });
+    return { ok: true, errors, warnings, settings, items, sorted, late, atRisk, worst, delayCost, nextOrder, total: items.length };
+  }
+
+  function slip(result, item, weeks) {
+    const slipDays = weeks * 7;
+    const newBuffer = item.buffer - slipDays;
+    const thresholdDays = result.settings.thresholdWeeks * 7;
+    const newStatus = newBuffer < 0 ? "Late" : (newBuffer < thresholdDays ? "At risk" : "OK");
+    let worst = null;
+    result.items.forEach(i => {
+      if (!i.critical) return;
+      const buf = i === item ? newBuffer : i.buffer;
+      const shortfall = Math.max(0, -buf);
+      if (!worst || shortfall > worst.shortfall) worst = { shortfall };
+    });
+    const delayCost = worst ? worst.shortfall * result.settings.delayPerDay : 0;
+    return { buffer: newBuffer, status: newStatus, delayCost };
+  }
+
+  function summary(r) {
+    const s = [];
+    s.push(`As of ${fmtDate(r.settings.dataDate)}, ${r.late.length} of ${r.total} long-lead items are forecast late and ${r.atRisk.length} are at risk.`);
+    if (r.worst && r.worst.shortfall > 0) {
+      s.push(`${r.worst.item} has a forecast shortfall of ${r.worst.shortfall} days, which would cost an estimated ${euro(r.delayCost)} if it becomes project delay.`);
+    } else {
+      s.push(`No critical item is currently forecast late, so the estimated delay cost is €0.`);
+    }
+    if (r.nextOrder) {
+      const n = r.nextOrder;
+      const note = n.buffer < 0 ? `${Math.abs(n.buffer)} days late` : `with ${n.buffer} days of buffer`;
+      const dd = Math.abs(n.daysLeftToOrder), dw = dd === 1 ? "day" : "days";
+      const timing = n.daysLeftToOrder < 0 ? `${dd} ${dw} overdue` : `${dd} ${dw} left`;
+      s.push(`Order ${n.item} by ${fmtDate(n.orderBy)} (${timing}), since the planned PO date of ${fmtDate(n.poDate)} puts delivery ${note}.`);
+    }
+    s.push("Check how much of this is already in the EAC (estimate at completion – the forecast final cost) before adding it, and confirm the effect on energisation with the scheduler.");
+    return s.join(" ");
+  }
+
+  function readSettingsSheet(aoa) {
+    const map = { "data date": "dataDate", "warning threshold weeks": "thresholdWeeks", "warning threshold": "thresholdWeeks", "delay cost per day": "delayPerDay", "currency": "currency", "project name": "name" };
+    const out = {};
+    (aoa || []).forEach(row => { if (!row) return; const k = map[norm(row[0])]; if (k && !(k in out)) out[k] = row[1]; });
+    return out;
+  }
+  const EQ_COLS = {
+    item: ["item"], tag: ["tag wbs"], vendor: ["vendor"], poStatus: ["po status"], poDate: ["po date"],
+    leadWk: ["lead time weeks", "quoted lead time weeks"], shipWk: ["shipping weeks", "shipping site acceptance weeks"],
+    ros: ["required on site", "required on site date"], critical: ["critical", "critical path"], value: ["value", "contract value"],
+  };
+  function readEquipmentSheet(aoa) {
+    aoa = aoa || [];
+    let hr = -1, map = null;
+    for (let r = 0; r < Math.min(aoa.length, 10); r++) {
+      const cells = (aoa[r] || []).map(norm);
+      const m = {};
+      for (const key in EQ_COLS) { const i = cells.findIndex(c => c && EQ_COLS[key].includes(c)); if (i >= 0) m[key] = i; }
+      if ("item" in m && "poStatus" in m && "poDate" in m && "ros" in m) { hr = r; map = m; break; }
+    }
+    if (hr < 0) return { error: "Could not find the header row in the Equipment sheet." };
+    const rows = [];
+    for (let r = hr + 1; r < aoa.length; r++) {
+      const row = aoa[r] || [];
+      const g = k => (k in map) ? row[map[k]] : null;
+      const item = g("item");
+      if ([item, g("poStatus"), g("poDate")].every(v => v == null || String(v).trim() === "")) continue;
+      rows.push({ row: r + 1, item, tag: g("tag"), vendor: g("vendor"), poStatus: g("poStatus"), poDate: g("poDate"), leadWk: g("leadWk"), shipWk: g("shipWk"), ros: g("ros"), critical: g("critical"), value: g("value") });
+    }
+    return { rows };
+  }
+
+  return { parseDate, fmtDate, parseNum, euro, analyse, slip, summary, readSettingsSheet, readEquipmentSheet };
+})();
+if(typeof module!=='undefined')module.exports=LLR;
+
+// ===== sample data – Nordic DC-1, final spec section 5 =====
+const SAMPLE_ROWS = [
+  { row:1, item:"Main power transformers", tag:"E-TR-001", vendor:"Vendor A (fictional)", poStatus:"Ordered", poDate:"2025-11-10", leadWk:104, shipWk:6, ros:"2027-11-01", critical:"Yes", value:4200000 },
+  { row:2, item:"MV switchgear", tag:"E-SG-010", vendor:"Vendor B (fictional)", poStatus:"Ordered", poDate:"2026-11-25", leadWk:52, shipWk:4, ros:"2028-01-15", critical:"Yes", value:1350000 },
+  { row:3, item:"Standby diesel generators", tag:"E-GEN-020", vendor:"Vendor C (fictional)", poStatus:"Not ordered", poDate:"2027-01-15", leadWk:65, shipWk:6, ros:"2028-05-01", critical:"Yes", value:2800000 },
+  { row:4, item:"Centrifugal chillers", tag:"M-CH-030", vendor:"Vendor D (fictional)", poStatus:"Ordered", poDate:"2026-09-01", leadWk:60, shipWk:5, ros:"2028-04-01", critical:"Yes", value:1650000 },
+  { row:5, item:"Modular UPS", tag:"E-UPS-040", vendor:"Vendor E (fictional)", poStatus:"Not ordered", poDate:"2027-03-01", leadWk:40, shipWk:3, ros:"2028-05-01", critical:"No", value:980000 },
+  { row:6, item:"LV switchboards", tag:"E-SB-050", vendor:"Vendor B (fictional)", poStatus:"Ordered", poDate:"2026-12-01", leadWk:30, shipWk:3, ros:"2028-04-15", critical:"No", value:620000 },
+  { row:7, item:"Cooling towers", tag:"M-CT-060", vendor:"Vendor D (fictional)", poStatus:"Not ordered", poDate:"2027-02-17", leadWk:45, shipWk:4, ros:"2028-02-15", critical:"No", value:540000 },
+  { row:8, item:"Fire suppression", tag:"F-FS-070", vendor:"Vendor F (fictional)", poStatus:"Not ordered", poDate:"2027-05-01", leadWk:24, shipWk:2, ros:"2028-06-01", critical:"No", value:410000 },
+  { row:9, item:"Fuel storage tanks", tag:"M-FT-080", vendor:"Vendor C (fictional)", poStatus:"Ordered", poDate:"2026-10-01", leadWk:20, shipWk:3, ros:"2027-12-15", critical:"No", value:290000 },
+];
+const SAMPLE_SETTINGS = { dataDate: "2026-12-01", thresholdWeeks: 4, delayPerDay: 25000 };
+
+</script>
+<script>
+// ===== page wiring =====
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nf0 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
+const money = x => "€" + nf0.format(Math.round(x));
+let rowsRaw = null, result = null, srcName = "";
+
+function setMsg(html, err) { const m = $("msg"); m.innerHTML = html; m.className = "msg" + (err ? " err" : ""); }
+function pillClass(s) { return s === "At risk" ? "AtRisk" : s; }
+
+function load(bytes, name) {
+  try {
+    const wb = XLSX.read(bytes, { type: "array", cellDates: false });
+    const find = n => wb.SheetNames.find(s => s.trim().toLowerCase() === n);
+    const ss = find("settings"), es = find("equipment");
+    const missing = [!ss && '"Settings"', !es && '"Equipment"'].filter(Boolean);
+    if (missing.length) { setMsg(`The file needs the sheet${missing.length > 1 ? "s" : ""} ${missing.join(" and ")}. Download the sample Excel to see the layout.`, true); return; }
+    const aoa = s => XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, raw: true, defval: null });
+    const settingsRaw = LLR.readSettingsSheet(aoa(ss));
+    const eq = LLR.readEquipmentSheet(aoa(es));
+    if (eq.error) { setMsg(esc(eq.error), true); return; }
+    rowsRaw = eq.rows;
+    srcName = name;
+    seedSettings(settingsRaw);
+    run();
+  } catch (e) { setMsg(typeof XLSX === "undefined" ? "Excel reader unavailable. Check your connection or try the sample project." : "Could not read this file. Please upload an Excel file (.xlsx).", true); }
+}
+function seedSettings(s) {
+  const dd = LLR.parseDate(s.dataDate);
+  $("dataDate").value = Number.isFinite(dd) ? new Date(dd).toISOString().slice(0, 10) : "";
+  const tw = LLR.parseNum(s.thresholdWeeks);
+  $("thresholdWk").value = tw > 0 ? tw : SAMPLE_SETTINGS.thresholdWeeks;
+  const dp = LLR.parseNum(s.delayPerDay);
+  $("delayPerDay").value = dp >= 0 && dp !== null ? dp : SAMPLE_SETTINGS.delayPerDay;
+  $("slipWeeks").value = 0;
+}
+function currentSettings() {
+  const ddv = $("dataDate").value;
+  const [y, m, d] = ddv ? ddv.split("-").map(Number) : [null];
+  return { dataDate: ddv ? Date.UTC(y, m - 1, d) : NaN, thresholdWeeks: Number($("thresholdWk").value) || 4, delayPerDay: Number($("delayPerDay").value) || 0 };
+}
+function run() {
+  if (!rowsRaw) return;
+  const r = LLR.analyse(rowsRaw, currentSettings());
+  if (!r.ok) {
+    setMsg(`Please fix ${r.errors.length > 1 ? "these" : "this"} in your file or settings:<ul>${r.errors.slice(0, 12).map(e => `<li>${esc(e)}</li>`).join("")}</ul>`, true);
+    $("results").style.display = "none"; result = null; return;
+  }
+  result = r;
+  setMsg(`Loaded <b>${esc(srcName)}</b>: ${r.total} items. Data date ${LLR.fmtDate(r.settings.dataDate)}.`);
+  render();
+}
+
+function render() {
+  const r = result;
+  $("results").style.display = "block";
+  $("kLate").textContent = `${r.late.length} of ${r.total}`;
+  $("kLate").className = "v" + (r.late.length ? " red" : "");
+  $("kRisk").textContent = r.atRisk.length;
+  $("kCost").textContent = r.delayCost >= 1000000 ? `€${(r.delayCost / 1000000).toLocaleString("en-GB", { maximumFractionDigits: 3 })}M` : money(r.delayCost);
+  $("kCost").title = money(r.delayCost);
+  $("kCost").className = "v mono" + (r.delayCost ? " red" : "");
+  if (r.nextOrder) {
+    $("kNext").textContent = r.nextOrder.item;
+    { const d = r.nextOrder.daysLeftToOrder, a = Math.abs(d), w = a === 1 ? "day" : "days";
+    $("kNextS").textContent = `${LLR.fmtDate(r.nextOrder.orderBy)} (${d < 0 ? a + " " + w + " overdue – order now" : a + " " + w + " left"})`; }
+  } else {
+    $("kNext").textContent = "–";
+    $("kNextS").textContent = "all items are already ordered";
+  }
+  renderChart();
+  renderTable();
+  renderSlip();
+  const summary = esc(LLR.summary(r));
+  $("sumBody").innerHTML = `<p>${summary.replace(/( by )(\d{1,2} [A-Z][a-z]{2} \d{4})(?= \()/, "$1<strong>$2</strong>")}</p>`;
+  const notes = [...r.errors, ...r.warnings];
+  $("warnCard").style.display = notes.length ? "block" : "none";
+  $("warnList").innerHTML = notes.map(w => `<li>${esc(w)}</li>`).join("");
+}
+
+function renderChart() {
+  const r = result, rows = r.sorted;
+  const labelW = 180, plotW = 640, rowH = 30, topPad = 10, leftMargin = labelW + 14;
+  const w = leftMargin + plotW + 28, plotBottom = topPad * 2 + rowH * rows.length;
+  const h = plotBottom + 24;
+  let minT = r.settings.dataDate, maxT = r.settings.dataDate;
+  rows.forEach(i => { minT = Math.min(minT, i.poDate, i.ros); maxT = Math.max(maxT, i.expectedDelivery, i.ros); });
+  const pad = (maxT - minT) * 0.04 || 86400000;
+  minT -= pad; maxT += pad;
+  const x = t => leftMargin + (t - minT) / (maxT - minT) * plotW;
+  const color = { Late: "var(--fail)", "At risk": "var(--amber)", OK: "var(--pass)" };
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="min-width:680px;display:block" role="img" aria-label="Equipment delivery timeline" xmlns="http://www.w3.org/2000/svg">`;
+  const ddx = x(r.settings.dataDate);
+  svg += `<line x1="${ddx}" y1="0" x2="${ddx}" y2="${plotBottom}" stroke="#7a859b" stroke-width="1.5" stroke-dasharray="4 3"><title>Data date · ${LLR.fmtDate(r.settings.dataDate)}</title></line>`;
+  rows.forEach((it, i) => {
+    const y = topPad + i * rowH;
+    const bx = x(it.poDate), bw = Math.max(2, x(it.expectedDelivery) - x(it.poDate));
+    svg += `<text x="0" y="${y + rowH / 2 + 4}" font-size="11.5" fill="#14213d">${esc(it.item.length > 24 ? it.item.slice(0, 23) + "…" : it.item)}</text>`;
+    svg += `<rect x="${bx}" y="${y + 8.5}" width="${bw}" height="13" rx="3" fill="${color[it.status]}"><title>${esc(it.item)} · ${LLR.fmtDate(it.poDate)} to ${LLR.fmtDate(it.expectedDelivery)}</title></rect>`;
+    const rx = x(it.ros), ry = y + rowH / 2;
+    svg += `<rect x="${rx - 5}" y="${ry - 5}" width="10" height="10" fill="#000" transform="rotate(45 ${rx} ${ry})"><title>Required on site · ${LLR.fmtDate(it.ros)}</title></rect>`;
+  });
+  svg += `<line x1="${leftMargin}" y1="${plotBottom}" x2="${leftMargin + plotW}" y2="${plotBottom}" stroke="#c7d0e0"/>`;
+  for (let tick = 0; tick <= 4; tick++) {
+    const date = Math.round((minT + (maxT - minT) * tick / 4) / 86400000) * 86400000;
+    svg += `<text x="${leftMargin + plotW * tick / 4}" y="${plotBottom + 16}" text-anchor="middle" font-size="11.5" fill="#46536e">${LLR.fmtDate(date)}</text>`;
+  }
+  svg += `</svg>`;
+  $("chart").innerHTML = svg;
+}
+
+function renderTable() {
+  const r = result;
+  $("tbody").innerHTML = r.sorted.map(it => `<tr>
+    <td>${esc(it.item)}${it.flags.map(flag => `<div class="flag">&#9888; ${esc(flag)}</div>`).join("")}</td>
+    <td>${esc(it.tag)}</td><td>${esc(it.vendor)}</td><td>${esc(it.poStatus)}</td><td>${LLR.fmtDate(it.poDate)}</td>
+    <td class="r">${it.leadWk}</td><td class="r">${it.shipWk}</td><td>${LLR.fmtDate(it.ros)}</td><td>${it.critical ? "Yes" : "No"}</td>
+    <td class="r">${nf0.format(it.value)}</td><td>${LLR.fmtDate(it.expectedDelivery)}</td><td>${LLR.fmtDate(it.orderBy)}</td>
+    <td class="r${it.buffer < 0 ? " neg" : ""}">${it.buffer} days</td><td class="r">${it.daysLeftToOrder == null ? "(ordered)" : it.daysLeftToOrder}</td>
+    <td><span class="pill ${pillClass(it.status)}">${it.status === "Late" ? `Forecast late by ${Math.abs(it.buffer)} days` : it.status === "At risk" ? `Only ${it.buffer} days of buffer` : `${it.buffer} days of buffer`}</span></td>
+  </tr>`).join("");
+}
+
+function renderSlip() {
+  const r = result;
+  const sel = $("slipItem");
+  const selected = sel.value;
+  sel.innerHTML = r.sorted.map(it => `<option value="${r.items.indexOf(it)}">${esc(it.item)}</option>`).join("");
+  if ([...sel.options].some(option => option.value === selected)) sel.value = selected;
+  updateSlip();
+}
+function updateSlip() {
+  const r = result;
+  const item = r.items[Number($("slipItem").value)];
+  const weeks = Number($("slipWeeks").value);
+  $("slipWeeksV").textContent = weeks;
+  const s = LLR.slip(r, item, weeks);
+  $("slipTable").innerHTML = `
+    <tr><td></td><td><b>Base case</b></td><td><b>With ${weeks}-week slip</b></td></tr>
+    <tr><td>Delivery buffer</td><td class="${item.buffer < 0 ? "neg" : ""}">${item.buffer} days</td><td class="${s.buffer < 0 ? "neg" : ""}">${s.buffer} days</td></tr>
+    <tr><td>Status</td><td><span class="pill ${pillClass(item.status)}">${item.status}</span></td><td><span class="pill ${pillClass(s.status)}">${s.status}</span></td></tr>
+    <tr><td>Order-by date</td><td>${LLR.fmtDate(item.orderBy)}</td><td>${LLR.fmtDate(item.orderBy)}</td></tr>
+    <tr class="tot"><td>Estimated delay cost</td><td>${money(r.delayCost)}</td><td>${money(s.delayCost)}</td></tr>`;
+}
+
+$("drop").addEventListener("click", () => $("file").click());
+$("drop").addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); }
+});
+let loadRequest = 0;
+async function openFile(file) {
+  if (!file) return;
+  const request = ++loadRequest;
+  try {
+    const bytes = await file.arrayBuffer();
+    if (request === loadRequest) load(new Uint8Array(bytes), file.name);
+  } catch {
+    if (request === loadRequest) setMsg("Could not open this file. Choose it again.", true);
+  }
+}
+$("file").addEventListener("change", e => { openFile(e.target.files[0]); e.target.value = ""; });
+["dragenter", "dragover"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => openFile(e.dataTransfer.files[0]));
+$("sampleBtn").onclick = () => {
+  loadRequest++;
+  rowsRaw = SAMPLE_ROWS;
+  seedSettings(SAMPLE_SETTINGS);
+  srcName = "the sample project (Nordic DC-1 – fictional 30 MW data centre in Finland)";
+  run();
+};
+["dataDate", "thresholdWk", "delayPerDay"].forEach(id => $(id).addEventListener("change", () => { if (rowsRaw) run(); }));
+$("slipItem").addEventListener("change", updateSlip);
+$("slipWeeks").addEventListener("input", updateSlip);
+</script>
+
+<!-- Visitor count (GoatCounter, no cookies) -->
+<script>
+/* Anonymous usage counting with GoatCounter: only button names are sent, never file contents or data. */
+(function(){
+  function gc(name){ try{ if(window.goatcounter&&window.goatcounter.count) window.goatcounter.count({path:name,title:name,event:true}); }catch(e){} }
+  var CLICKS=[["#sampleBtn","llr-try-sample"],["#dlLink","llr-download-sample"],["a.yt-sub","llr-youtube-subscribe"],["a.pf","llr-portfolio"]];
+  var CHANGES=[["#file","llr-upload-own-file"]];
+  document.addEventListener("drop",function(e){ if(e.target.closest&&e.target.closest("#drop")&&e.dataTransfer&&e.dataTransfer.files.length) gc("llr-upload-own-file"); },true);
+  document.addEventListener("click",function(e){
+    for(var i=0;i<CLICKS.length;i++){ var el=e.target.closest&&e.target.closest(CLICKS[i][0]); if(el){ gc(CLICKS[i][1]); return; } }
+  },true);
+  document.addEventListener("change",function(e){
+    for(var i=0;i<CHANGES.length;i++){ if(e.target.matches&&e.target.matches(CHANGES[i][0])&&e.target.files&&e.target.files.length){ gc(CHANGES[i][1]); return; } }
+  },true);
+})();
+</script>
+<script data-goatcounter="https://saramostafshar.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

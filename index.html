@@ -339,7 +339,7 @@ const LLR = (function () {
     const s = [];
     s.push(`As of ${fmtDate(r.settings.dataDate)}, ${r.late.length} of ${r.total} long-lead items are forecast late and ${r.atRisk.length} are at risk.`);
     if (r.worst && r.worst.shortfall > 0) {
-      s.push(`${r.worst.item} has a forecast shortfall of ${r.worst.shortfall} days, which would cost an estimated ${euro(r.delayCost)} if it becomes project delay.`);
+      s.push(`The most critical item, ${r.worst.item}, is forecast ${r.worst.shortfall} days late, which would cost an estimated ${euro(r.delayCost)} if it becomes project delay.`);
     } else {
       s.push(`No critical item is currently forecast late, so the estimated delay cost is €0.`);
     }
